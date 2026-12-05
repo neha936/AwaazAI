@@ -1,0 +1,92 @@
+/* Design tokens: every page and component reads from these variables. */
+:root {
+  /* Surfaces */
+  --color-bg: #0a0d14;
+  --color-bg-raised: #0e121b;
+  --color-surface: #131824;
+  --color-surface-2: #192031;
+  --color-surface-3: #222b40;
+  --color-overlay: rgb(3 6 12 / 72%);
+
+  /* Text */
+  --color-text: #e9edf5;
+  --color-text-secondary: #aeb7c9;
+  --color-text-muted: #8893aa;
+
+  /* Accent (teal / emerald) */
+  --color-accent: #14b8a6;
+  --color-accent-hover: #2dd4bf;
+  --color-accent-strong: #10b981;
+  --color-accent-soft: rgb(20 184 166 / 14%);
+  --color-on-accent: #031b18;
+
+  /* Borders and focus */
+  --color-border: #222a3b;
+  --color-border-strong: #333e57;
+  --color-focus: #5eead4;
+  --focus-ring: 0 0 0 3px rgb(94 234 212 / 45%);
+
+  /* Status */
+  --color-success: #34d399;
+  --color-success-soft: rgb(52 211 153 / 14%);
+  --color-warning: #fbbf24;
+  --color-warning-soft: rgb(251 191 36 / 13%);
+  --color-error: #f87171;
+  --color-error-soft: rgb(248 113 113 / 13%);
+  --color-info: #60a5fa;
+  --color-info-soft: rgb(96 165 250 / 13%);
+
+  /* Brand gradients and glow */
+  --gradient-brand: linear-gradient(135deg, #5eead4 0%, #14b8a6 45%, #6366f1 130%);
+  --gradient-card: linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 0%) 60%), var(--color-surface);
+  --glow-accent: 0 0 0 1px rgb(45 212 191 / 30%), 0 8px 28px rgb(20 184 166 / 18%);
+  --color-hover-wash: rgb(148 163 184 / 8%);
+
+  /* Typography */
+  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem);
+  --text-display: clamp(2.4rem, 1.4rem + 4vw, 4rem);
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+  --space-9: 112px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%), 0 0 0 1px rgb(255 255 255 / 2%) inset;
+  --shadow-md: 0 8px 24px rgb(0 0 0 / 28%);
+  --shadow-lg: 0 24px 60px rgb(0 0 0 / 40%);
+
+  /* Motion */
+  --transition-fast: 120ms ease;
+  --transition: 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Layout */
+  --width-content: 1160px;
+  --width-narrow: 720px;
+  --width-form: 440px;
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 72px;
+  --header-height: 64px;
+  --touch-target: 44px;
+}

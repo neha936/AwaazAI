@@ -1,0 +1,17 @@
+﻿venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.db
+.DS_Store
+video/
+*.mp4
+.claude.zip
+*.zip
+node_modules/

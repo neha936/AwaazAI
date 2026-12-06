@@ -27,6 +27,9 @@ export async function createAgentSession({ agent, voiceLanguage, token, fetchImp
     // an unreadable body is handled by the status check below
   }
   if (!response.ok || typeof body?.session_id !== 'string') {
+    if (body?.error?.code === 'voice_agent_unavailable') {
+      throw new Error('The backend could not reach the voice service. Check that VoiceAgent is running and that VOICE_AGENT_URL points to it.')
+    }
     const detail = body?.error?.message
     throw new Error(`The voice service could not prepare this agent${detail ? `: ${detail}` : '.'}`)
   }

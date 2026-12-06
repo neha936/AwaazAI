@@ -148,7 +148,7 @@ test('connection failure before ready explains what to check and releases the mi
   assert.equal(ctx.client.state.error.code, 'connection_failed')
   assert.match(ctx.client.state.error.message, /127\.0\.0\.1:8001/)
   assert.match(ctx.client.state.error.message, /http:\/\/localhost:5173/)
-  assert.match(ctx.client.state.error.message, /STT_ALLOWED_ORIGINS/)
+  assert.match(ctx.client.state.error.message, /allowed by the voice service/)
   assert.equal(ctx.capture.stops, 1)
   assert.equal(ctx.client.busy, false)
 })

@@ -41,6 +41,14 @@ test('a refusal from the voice service is reported with its message', async () =
   )
 })
 
+test('a proxy 502 is reported as a backend-to-voice-service problem, not a bad request', async () => {
+  const fetch = fakeFetch(() => json(502, { error: { code: 'voice_agent_unavailable', message: 'The voice service could not be reached.' } }))
+  await assert.rejects(
+    createAgentSession({ apiBaseUrl: API_BASE, agent: AGENT, voiceLanguage: 'english', token: 't', fetchImpl: fetch.impl }),
+    /backend could not reach the voice service.*VOICE_AGENT_URL/,
+  )
+})
+
 test('a response without a session id is an error, not a silent fallback', async () => {
   const fetch = fakeFetch(() => json(200, { nope: true }))
   await assert.rejects(createAgentSession({ apiBaseUrl: API_BASE, agent: AGENT, voiceLanguage: 'english', token: 't', fetchImpl: fetch.impl }), /could not prepare/)

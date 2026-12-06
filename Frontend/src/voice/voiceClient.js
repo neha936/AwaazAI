@@ -214,20 +214,21 @@ export class VoiceClient {
     }
     ws.onmessage = (event) => this.#onMessage(turn, event.data)
     ws.onerror = () => {} // the close event that follows carries the outcome
-    ws.onclose = () => this.#onClose(turn)
+    ws.onclose = (event) => this.#onClose(turn, event)
   }
 
   #connectMessage() {
-    return `Could not connect to the voice service at ${this.url}. Check that VoiceAgent is running and that this page's origin (${this.origin}) is listed in STT_ALLOWED_ORIGINS.`
+    return `Could not connect to the voice service through the backend at ${this.url}. Check that the Backend and VoiceAgent are running and that this page's origin (${this.origin}) is allowed by the voice service.`
   }
 
-  #onClose(turn) {
+  #onClose(turn, event) {
     if (turn.ended || turn.closedByUs) return
+    const detail = event?.reason ? ` (${event.reason})` : event?.code ? ` (close ${event.code})` : ''
     if (!turn.ready) {
-      this.#fail(turn, 'connection_failed', this.#connectMessage())
+      this.#fail(turn, 'connection_failed', `${this.#connectMessage()}${detail}`)
     } else {
       this.queue.finish() // sentences that arrived completely can still be heard
-      this.#fail(turn, 'connection_lost', 'The connection to the voice service was lost before the turn finished.')
+      this.#fail(turn, 'connection_lost', `The connection to the voice service was lost before the turn finished.${detail}`)
     }
   }
 

@@ -1,6 +1,7 @@
 """The /api/v1/voice proxy: HTTP calls and the WebSocket stream are forwarded to VOICE_AGENT_URL."""
 
 import asyncio
+import gzip
 
 import httpx
 import pytest
@@ -36,7 +37,11 @@ def test_http_proxy_forwards_method_path_query_headers_and_body(settings, databa
         response = client.post(
             "/api/v1/voice/session?x=1",
             json={"agent_id": "a1", "system_prompt": "hi", "language": "english"},
-            headers={"Authorization": "Bearer user-token", "Origin": "http://localhost:5173"},
+            headers={
+                "Authorization": "Bearer user-token",
+                "Origin": "http://localhost:5173",
+                "Accept-Encoding": "gzip, deflate, br",
+            },
         )
 
     assert response.status_code == 200
@@ -45,7 +50,28 @@ def test_http_proxy_forwards_method_path_query_headers_and_body(settings, databa
     assert seen["url"] == "http://voice-agent.test/voice/session?x=1"
     assert seen["headers"]["authorization"] == "Bearer user-token"
     assert seen["headers"]["origin"] == "http://localhost:5173"
+    # The client's accept-encoding is never forwarded: httpx asks for what it can decode itself.
+    assert "br" not in seen["headers"].get("accept-encoding", "")
     assert b"agent-1" not in seen["body"] and b"a1" in seen["body"]
+
+
+def test_http_proxy_decodes_gzip_and_never_leaks_content_encoding(settings, database):
+    payload = gzip.compress(b'{"session_id":"gz-1","ok":true}')
+
+    def upstream(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            content=payload,
+            headers={"content-type": "application/json", "content-encoding": "gzip"},
+        )
+
+    with proxy_app(make_settings(voice_agent_url="http://voice-agent.test"), database, httpx.MockTransport(upstream)) as client:
+        response = client.post("/api/v1/voice/session", json={})
+
+    assert response.status_code == 200
+    assert response.json() == {"session_id": "gz-1", "ok": True}
+    assert "content-encoding" not in response.headers
+    assert response.content == b'{"session_id":"gz-1","ok":true}'
 
 
 def test_http_proxy_returns_upstream_errors_and_502_when_unreachable(settings, database):
@@ -72,6 +98,7 @@ class _FakeUpstream:
     def __init__(self):
         self.received = []
         self.queue = asyncio.Queue()
+        self.subprotocol = None
 
     async def send(self, data):
         self.received.append(data)
@@ -131,6 +158,42 @@ def test_ws_proxy_relays_binary_frames(settings, database, fake_upstream):
             assert ws.receive_bytes() == b"\xff\xf3pcm"
 
     assert fake_upstream[0]["url"] == "ws://voice-agent.test/voice/stream"
+
+
+def test_ws_proxy_closes_client_when_upstream_ends_early(settings, database, monkeypatch):
+    """An upstream that hangs up right after the handshake closes the client cleanly (code 1000)."""
+
+    class _SilentUpstream:
+        subprotocol = None
+
+        async def send(self, data):
+            pass
+
+        async def close(self):
+            pass
+
+        def __aiter__(self):
+            return self._iterate()
+
+        async def _iterate(self):
+            return
+            yield  # pragma: no cover - makes this an async generator
+
+    class _Ctx:
+        async def __aenter__(self):
+            return _SilentUpstream()
+
+        async def __aexit__(self, *args):
+            return False
+
+    monkeypatch.setattr(voice_proxy, "upstream_connect", lambda url, **kw: _Ctx())
+    from starlette.websockets import WebSocketDisconnect
+
+    with proxy_app(make_settings(voice_agent_url="http://voice-agent.test"), database) as client:
+        with pytest.raises(WebSocketDisconnect) as excinfo:
+            with client.websocket_connect("/api/v1/voice/stream") as ws:
+                ws.receive_text()
+    assert excinfo.value.code == 1000
 
 
 def test_ws_proxy_closes_cleanly_when_upstream_is_down(settings, database, monkeypatch):

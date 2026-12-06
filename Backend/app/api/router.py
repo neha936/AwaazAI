@@ -1,12 +1,13 @@
 from fastapi import APIRouter
 
-from app.api.routes import agent_tests, agents, analytics, auth, telephony, conversations, knowledge, tools, users, voice_agent, workflows, workspaces
+from app.api.routes import agent_tests, agents, analytics, auth, telephony, conversations, knowledge, tools, users, voice_agent, voice_proxy, workflows, workspaces
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
 api_router.include_router(agents.router)
 api_router.include_router(voice_agent.router)
+api_router.include_router(voice_proxy.router)
 api_router.include_router(knowledge.router)
 api_router.include_router(knowledge.agent_router)
 api_router.include_router(tools.router)

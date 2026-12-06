@@ -4,6 +4,8 @@ import asyncio
 import logging
 import time
 import uuid
+
+import httpx
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -59,6 +61,7 @@ def create_app(
     tool_transport=None,
     llm_tasks=None,
     workflow_sleep=None,
+    voice_proxy_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     """Build the app. The optional arguments let tests inject their own dependencies."""
     settings = settings or get_settings()
@@ -79,6 +82,7 @@ def create_app(
         yield
         retention.cancel()
         await app.state.voice_agent_client.aclose()
+        await app.state.voice_proxy_client.aclose()
         app.state.database.dispose()
         logger.info("Shutdown complete")
 
@@ -130,6 +134,17 @@ def create_app(
     ])
     app.state.test_runner = AgentTestRunner(app.state.voice_agent_client, app.state.llm_tasks, settings)
     app.state.ingestor = Ingestor(app.state.database, app.state.embedding_provider, settings, app.state.fetcher)
+    # Shared client for the /api/v1/voice proxy: short connect timeout, generous read/write for session calls.
+    app.state.voice_proxy_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(
+            connect=settings.voice_agent_timeout_seconds,
+            read=30.0,
+            write=30.0,
+            pool=settings.voice_agent_timeout_seconds,
+        ),
+        transport=voice_proxy_transport,
+        follow_redirects=False,
+    )
 
     app.add_middleware(
         CORSMiddleware,

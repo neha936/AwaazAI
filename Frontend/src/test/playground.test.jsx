@@ -48,7 +48,7 @@ describe('live playground', () => {
     expect(voice.start).not.toHaveBeenCalled()
     expect(voice.sendText).not.toHaveBeenCalled()
     expect(stateBadge('Idle')).toBeTruthy()
-    expect(voice.url).toBe('ws://127.0.0.1:8001/voice/stream') // the loopback-only voice URL
+    expect(voice.url).toBe('ws://127.0.0.1:8000/api/v1/voice/stream') // the Backend voice proxy URL
     expect(screen.queryByRole('button', { name: 'Talk' })).toBeNull()
     expect(screen.queryByLabelText('Or type a message')).toBeNull()
   })

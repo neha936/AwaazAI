@@ -15,3 +15,6 @@ video/
 .claude.zip
 *.zip
 node_modules/
+
+!Frontend/public/videos/
+!Frontend/public/videos/*.mp4

@@ -45,12 +45,12 @@ export default function LivePlayground({ url, voiceLanguage, agentName, language
   const [grounding, setGrounding] = useState(null) // what VoiceAgent said about knowledge when it prepared the session
   const prepareSession = agent
     ? async (language) => {
-        const info = await createAgentSession({ wsUrl: url, agent, voiceLanguage: language, token: authSession.getToken() })
+        const info = await createAgentSession({ agent, voiceLanguage: language, token: authSession.getToken() })
         setGrounding(info)
         return info.sessionId
       }
     : undefined
-  const reportCallEnd = agent ? (sessionId) => endAgentSession({ wsUrl: url, sessionId }) : undefined // a saved-agent conversation ending triggers its call-ended workflows
+  const reportCallEnd = agent ? (sessionId) => endAgentSession({ sessionId }) : undefined // a saved-agent conversation ending triggers its call-ended workflows
 
   const { state, busy, speaking, start, stop, cancel, sendText, newConversation } = useVoiceClient(url, {
     prepareSession,

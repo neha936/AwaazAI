@@ -1,15 +1,23 @@
-// The client side of VoiceAgent's WS /voice/stream protocol (documented in VoiceAgent/app/voice/protocol.py).
+// The client side of the voice protocol (documented in VoiceAgent/app/voice/protocol.py).
+// The browser never reaches VoiceAgent directly: the Backend proxies /api/v1/voice/* to it, so the
+// WebSocket URL is just the API base URL with an http(s) -> ws(s) scheme swap.
 
-export const DEFAULT_VOICE_URL = 'ws://127.0.0.1:8001/voice/stream'
+import { API_BASE_URL } from '../api/client.js'
+
 export const LANGUAGES = ['hinglish', 'hindi', 'english']
 export const MAX_TEXT_CHARS = 2000 // server limit for a typed message
 export const MAX_RECORD_SECONDS = 100 // the server stops accepting audio after 120 s: end the turn before that
 
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+/** ws(s):// URL of the voice stream through the Backend proxy, e.g. http://host:8000/api/v1 -> ws://host:8000/api/v1/voice/stream */
+export function voiceWebSocketUrl(apiBase = API_BASE_URL) {
+  const base = String(apiBase ?? '').replace(/\/+$/, '')
+  return `${base.replace(/^http/, 'ws')}/voice/stream`
+}
 
 /**
- * VoiceAgent has no authentication yet, so this page may only talk to a service on this machine. Anything else is
- * refused here, whatever the environment variable says. Returns { ok, url } or { ok: false, reason }.
+ * The voice URL is derived from VITE_API_URL (a build-time setting), so it is trusted config, not user input.
+ * Only the ws/wss scheme is checked here; VoiceAgent still enforces its own Origin allow-list upstream.
+ * Returns { ok, url } or { ok: false, reason }.
  */
 export function validateVoiceUrl(value) {
   let url
@@ -20,13 +28,6 @@ export function validateVoiceUrl(value) {
   }
   if (url.protocol !== 'ws:' && url.protocol !== 'wss:') {
     return { ok: false, reason: 'The voice service URL must start with ws:// (or wss://).' }
-  }
-  if (!LOOPBACK_HOSTS.has(url.hostname)) {
-    return {
-      ok: false,
-      reason:
-        'Refusing to connect: the voice service has no authentication yet, so this page only connects to localhost or 127.0.0.1.',
-    }
   }
   return { ok: true, url: url.toString() }
 }

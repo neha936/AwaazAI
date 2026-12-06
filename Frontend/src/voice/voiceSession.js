@@ -1,29 +1,24 @@
-// Binds a voice conversation to a saved agent BEFORE the first turn: VoiceAgent's POST /voice/session receives the
-// agent's id and prompt, plus the signed-in user's token so that, during the conversation, VoiceAgent can look up the
-// knowledge attached to that agent in the Backend (which re-checks that the user owns the agent). The token is only
-// ever sent to the voice service, whose address has already passed validateVoiceUrl (this machine only).
+// Binds a voice conversation to a saved agent BEFORE the first turn: POST /api/v1/voice/session on the Backend
+// (which proxies it to VoiceAgent) receives the agent's id and prompt, plus the signed-in user's token so that,
+// during the conversation, VoiceAgent can look up the knowledge attached to that agent in the Backend (which
+// re-checks that the user owns the agent). The token is only ever sent to the backend API.
 
-/** http(s) origin of the voice service for a ws(s):// URL, e.g. ws://127.0.0.1:8001/voice/stream -> http://127.0.0.1:8001 */
-export function voiceHttpOrigin(wsUrl) {
-  const url = new URL(wsUrl)
-  url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:'
-  return url.origin
-}
+import { API_BASE_URL } from '../api/client.js'
 
 /** Resolves to { sessionId, knowledgeEnabled, knowledgeProblem, historyEnabled, historyProblem }: whether answers are grounded in the agent's knowledge and whether the conversation is saved. */
-export async function createAgentSession({ wsUrl, agent, voiceLanguage, token, fetchImpl }) {
+export async function createAgentSession({ agent, voiceLanguage, token, fetchImpl, apiBaseUrl = API_BASE_URL }) {
   const doFetch = fetchImpl ?? globalThis.fetch.bind(globalThis)
   const headers = { 'Content-Type': 'application/json', Accept: 'application/json' }
   if (token) headers.Authorization = `Bearer ${token}`
   let response
   try {
-    response = await doFetch(`${voiceHttpOrigin(wsUrl)}/voice/session`, {
+    response = await doFetch(`${apiBaseUrl}/voice/session`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ agent_id: agent.id, system_prompt: agent.system_prompt, language: voiceLanguage }),
     })
   } catch {
-    throw new Error('Could not reach the voice service to prepare this agent. Check that VoiceAgent is running.')
+    throw new Error('Could not reach the backend to prepare this agent. Check that the API is running.')
   }
   let body = null
   try {
@@ -48,10 +43,10 @@ export async function createAgentSession({ wsUrl, agent, voiceLanguage, token, f
 /** Tell the voice service this conversation is over so it runs the agent's "call ended" workflows (in the background). The
  * service already holds the session's token; nothing secret is sent. `keepalive` lets it finish while the page is closing.
  * Failures are ignored: they only mean those workflows do not run. */
-export async function endAgentSession({ wsUrl, sessionId, fetchImpl }) {
+export async function endAgentSession({ sessionId, fetchImpl, apiBaseUrl = API_BASE_URL }) {
   const doFetch = fetchImpl ?? globalThis.fetch.bind(globalThis)
   try {
-    await doFetch(`${voiceHttpOrigin(wsUrl)}/voice/session/end`, {
+    await doFetch(`${apiBaseUrl}/voice/session/end`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ session_id: sessionId }),

@@ -145,6 +145,9 @@ class Settings(BaseSettings):
     # --- VoiceAgent service ---
     voice_agent_base_url: str | None = None
     voice_agent_timeout_seconds: float = 5.0
+    # Base URL the browser-facing /api/v1/voice proxy forwards to. Falls back to VOICE_AGENT_BASE_URL,
+    # then to the local dev default, so a single variable covers both server-side and proxied traffic.
+    voice_agent_url: str | None = None
 
     # --- Knowledge base (RAG) ---
     # Embeddings use Gemini through the official google-genai SDK. No default key: without one, ingestion and
@@ -237,6 +240,11 @@ class Settings(BaseSettings):
                 return f"wss://{parsed.netloc}/telephony/twilio/stream"
             return None
         return self.telephony_voice_ws_url
+
+    @property
+    def voice_agent_http_url(self) -> str:
+        """Where the /api/v1/voice proxy sends traffic: VOICE_AGENT_URL, else VOICE_AGENT_BASE_URL, else local dev."""
+        return (self.voice_agent_url or self.voice_agent_base_url or "http://127.0.0.1:8001").rstrip("/")
 
     @property
     def sqlalchemy_database_url(self) -> URL | None:

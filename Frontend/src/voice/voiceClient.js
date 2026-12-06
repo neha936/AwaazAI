@@ -23,7 +23,7 @@ const MAX_PENDING_FRAMES = 100 // about 5 s of audio held while the socket is st
 export class VoiceClient {
   /**
    * @param {object} options
-   * @param {string} options.url                 ws://127.0.0.1:8001/voice/stream (validated: loopback only)
+   * @param {string} options.url                 ws(s)://<backend>/api/v1/voice/stream (the Backend proxies it to VoiceAgent)
    * @param {(state: object) => void} options.onChange
    * @param {object} options.deps                { WebSocket, startCapture, createPlayer, setTimeout, clearTimeout, origin }
    * @param {(language: string) => Promise<string|null>} [options.prepareSession]

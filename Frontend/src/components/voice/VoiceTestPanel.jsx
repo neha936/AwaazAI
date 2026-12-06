@@ -1,9 +1,9 @@
 import { useVoiceServiceStatus, describeVoiceStatus } from './voiceStatus.js'
-import { DEFAULT_VOICE_URL, validateVoiceUrl } from '../../voice/voiceProtocol.js'
+import { validateVoiceUrl, voiceWebSocketUrl } from '../../voice/voiceProtocol.js'
 import Alert from '../ui/Alert.jsx'
 import LivePlayground from './LivePlayground.jsx'
 
-const VOICE_URL = import.meta.env.VITE_VOICE_AGENT_WS_URL || DEFAULT_VOICE_URL
+const VOICE_URL = voiceWebSocketUrl()
 
 /**
  * Everything around a voice test: the local-only warnings, the backend's view of the voice service, and the live
@@ -20,23 +20,23 @@ export default function VoiceTestPanel({ agentName, languageText, voiceLanguage,
     <div className="page-stack" style={compact ? { gap: 'var(--space-3)' } : undefined}>
       {agent && compact && (
         <Alert tone="info" title="Local test with the saved agent">
-          Answers use the saved prompt, attached knowledge and the agent’s enabled, attached tools. Saved voice settings are not applied yet. The voice service only runs on your own machine.
+          Answers use the saved prompt, attached knowledge and the agent’s enabled, attached tools. Saved voice settings are not applied yet. Voice traffic goes through the backend proxy.
         </Alert>
       )}
       {agent && !compact && (
         <Alert tone="info" title="Local development test with the saved agent">
-          This page talks directly to the voice service on your own machine, which has no authentication and is not allowed outside localhost. Each conversation starts from the agent’s saved prompt and
+          This page reaches the voice service through the backend proxy, which has no authentication of its own beyond the session binding. Each conversation starts from the agent’s saved prompt and
           searches its attached knowledge for every question and can use its enabled, attached tools. Saved voice settings (voice, speed) are not applied yet.
         </Alert>
       )}
       {!agent && compact && (
         <Alert tone="warning" title="Local test: saved settings not applied">
-          The voice service ignores this agent’s saved prompt and voice settings, and only runs on your own machine.
+          The voice service ignores this agent’s saved prompt and voice settings. Voice traffic goes through the backend proxy.
         </Alert>
       )}
       {!agent && !compact && (
         <Alert tone="warning" title="Local development test: saved agent settings are not applied">
-          This page talks directly to the voice service on your own machine, which has no authentication and is not allowed outside localhost. It does not use an agent’s saved instructions or voice settings yet,
+          This page reaches the voice service through the backend proxy. It does not use an agent’s saved instructions or voice settings yet,
           so replies show how voice conversations work, not how a specific agent would answer.
         </Alert>
       )}

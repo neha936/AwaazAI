@@ -3,30 +3,23 @@ import { test } from 'node:test'
 import {
   buildConfigMessage,
   buildTextMessage,
-  DEFAULT_VOICE_URL,
   END_MESSAGE,
   LANGUAGES,
   MAX_RECORD_SECONDS,
   parseServerEvent,
   validateVoiceUrl,
+  voiceWebSocketUrl,
 } from './voiceProtocol.js'
 
-test('the default URL is the local VoiceAgent and is accepted', () => {
-  assert.equal(DEFAULT_VOICE_URL, 'ws://127.0.0.1:8001/voice/stream')
-  assert.deepEqual(validateVoiceUrl(DEFAULT_VOICE_URL), { ok: true, url: 'ws://127.0.0.1:8001/voice/stream' })
+test('the voice WebSocket URL is derived from the API base URL', () => {
+  assert.equal(voiceWebSocketUrl('http://127.0.0.1:8000/api/v1'), 'ws://127.0.0.1:8000/api/v1/voice/stream')
+  assert.equal(voiceWebSocketUrl('https://api.example.com/api/v1/'), 'wss://api.example.com/api/v1/voice/stream')
+  assert.equal(voiceWebSocketUrl('http://127.0.0.1:8000/api/v1/'), 'ws://127.0.0.1:8000/api/v1/voice/stream')
 })
 
-test('loopback hosts are accepted', () => {
-  for (const url of ['ws://localhost:8001/voice/stream', 'ws://127.0.0.1:8001/voice/stream', 'ws://[::1]:8001/voice/stream', 'wss://localhost:8443/voice/stream']) {
-    assert.equal(validateVoiceUrl(url).ok, true, url)
-  }
-})
-
-test('any non-loopback host is refused, because the endpoint has no authentication', () => {
-  for (const url of ['ws://example.com/voice/stream', 'wss://api.awaazai.com/voice/stream', 'ws://192.168.1.20:8001/voice/stream', 'ws://0.0.0.0:8001/voice/stream', 'ws://localhost.evil.com/voice/stream', 'ws://127.0.0.1.evil.com/voice/stream']) {
-    const result = validateVoiceUrl(url)
-    assert.equal(result.ok, false, url)
-    assert.match(result.reason, /localhost|127\.0\.0\.1/)
+test('ws and wss URLs are accepted, whatever the host: the backend proxy is the boundary', () => {
+  for (const url of ['ws://localhost:8000/api/v1/voice/stream', 'ws://127.0.0.1:8000/api/v1/voice/stream', 'wss://api.example.com/api/v1/voice/stream']) {
+    assert.deepEqual(validateVoiceUrl(url), { ok: true, url })
   }
 })
 

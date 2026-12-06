@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import '../voice/legacy.css'
-import { DEFAULT_VOICE_URL, LANGUAGES, MAX_TEXT_CHARS, validateVoiceUrl } from '../voice/voiceProtocol.js'
+import { LANGUAGES, MAX_TEXT_CHARS, validateVoiceUrl, voiceWebSocketUrl } from '../voice/voiceProtocol.js'
 import { useVoiceClient } from '../voice/useVoiceClient.js'
 
-const VOICE_URL = import.meta.env.VITE_VOICE_AGENT_WS_URL || DEFAULT_VOICE_URL
+const VOICE_URL = voiceWebSocketUrl()
 
 const PHASE_LABELS = {
   idle: 'Ready',
@@ -57,8 +57,8 @@ export default function VoiceTestPage() {
       <header className="page-header">
         <h1>AwaazAI voice test</h1>
         <p className="muted">
-          Speak, and the assistant answers in text and voice. Local development page: it only connects to{' '}
-          <code>{VOICE_URL}</code>.
+          Speak, and the assistant answers in text and voice. Voice traffic goes through the backend at{' '}
+          <code>{VOICE_URL}</code>, which proxies it to the voice service.
         </p>
       </header>
 
@@ -176,8 +176,8 @@ export default function VoiceTestPage() {
       </section>
 
       <footer className="muted small">
-        The voice service has no authentication yet, so this page connects to localhost only and sends no credentials. The
-        microphone is used only between Start and Stop.
+        The voice service has no authentication of its own; the backend proxies the connection and the voice service
+        only accepts allowed browser origins. The microphone is used only between Start and Stop.
       </footer>
     </main>
     </div>

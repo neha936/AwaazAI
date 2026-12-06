@@ -4,7 +4,7 @@ import { agentsApi } from './agents.js'
 import { agentTestsApi } from './agentTests.js'
 import { analyticsApi } from './analytics.js'
 import { conversationsApi } from './conversations.js'
-import { createClient, DEFAULT_API_BASE_URL } from './client.js'
+import { API_BASE_URL, createClient } from './client.js'
 import { knowledgeApi } from './knowledge.js'
 import { toolsApi } from './tools.js'
 import { workflowsApi } from './workflows.js'
@@ -13,9 +13,7 @@ import { workspacesApi } from './workspaces.js'
 import { telephonyApi } from './telephony.js'
 import { voiceAgentApi } from './voiceAgent.js'
 
-export const API_BASE_URL = String(
-  import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE_URL,
-).replace(/\/+$/, '')
+export { API_BASE_URL }
 
 export const client = createClient({
   baseUrl: API_BASE_URL,

@@ -91,6 +91,11 @@ class OpenAICompatProvider:
             category, error = "model_unavailable", LLMModelUnavailableError(
                 f"The configured {self.name} model is not available. Set {self._model_env_var} to a supported model."
             )
+        elif status == 413:  # payload too large: this model's context window, not a universally bad request
+            category, error = "model_unavailable", LLMModelUnavailableError(
+                f"The configured {self.name} model cannot fit this request. "
+                f"Set {self._model_env_var} to a model with a larger context window."
+            )
         elif status in (408, 504):
             category, error = "timeout", LLMTimeoutError()
         elif status >= 500:

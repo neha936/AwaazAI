@@ -119,6 +119,8 @@ def test_streaming_ignores_keepalives_role_only_deltas_and_garbage():
         (401, LLMAuthError), (403, LLMAuthError), (429, LLMRateLimitError), (402, LLMRateLimitError), (404, LLMModelUnavailableError),
         (408, LLMTimeoutError), (504, LLMTimeoutError), (500, LLMUnavailableError), (502, LLMUnavailableError), (503, LLMUnavailableError),
         (400, LLMProviderError), (422, LLMProviderError),
+        # 413 = this model's context window is too small: provider-specific, so the fallback chain may still answer.
+        (413, LLMModelUnavailableError),
     ],
 )
 def test_http_statuses_map_to_the_safe_error_types_for_both_call_styles(status, error):

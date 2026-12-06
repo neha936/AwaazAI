@@ -31,6 +31,10 @@ logger = logging.getLogger(__name__)
 _ROLE_MAP = {"user": "user", "assistant": "model"}  # Gemini calls the assistant role "model"
 _END = object()  # marks the normal end of a stream in the producer -> consumer queue
 _MAX_BUFFERED_CHUNKS = 2048  # far above one reply (bounded by max_output_tokens); stops a stuck consumer growing memory
+# Substrings (the provider message is already lowercased) that mark a Gemini 400 as "this model's context window is
+# too small" rather than a genuinely malformed request. Matched internally for classification only: provider messages
+# are never logged or returned (same rule as the API-key check in _translate).
+_CONTEXT_LENGTH_MARKERS = ("token count", "exceeds the maximum", "context length", "too many tokens", "request too large")
 
 
 def _gemini_schema(schema: dict) -> dict:
@@ -291,6 +295,13 @@ class GeminiProvider:
             message = str(getattr(exc, "message", "") or "").lower()
             if code in (401, 403) or (code == 400 and ("api key" in message or "API_KEY" in status)):
                 category, error = "auth", LLMAuthError()
+            elif code == 400 and any(marker in message for marker in _CONTEXT_LENGTH_MARKERS):
+                # The conversation does not fit THIS model's context window: provider-specific, so the fallback
+                # chain may still answer with a model that has a larger one.
+                category, error = "model_unavailable", LLMModelUnavailableError(
+                    "The configured Gemini model cannot fit this conversation. "
+                    "Set GEMINI_MODEL to a model with a larger context window, or start a new session."
+                )
             elif code == 429:
                 category, error = "rate_limit", LLMRateLimitError()
             elif code == 404:  # unknown, retired or not-yet-enabled model name
@@ -305,6 +316,10 @@ class GeminiProvider:
             return error
         elif isinstance(exc, (httpx.HTTPError, OSError)):
             category, error = "network", LLMUnavailableError()
+        elif isinstance(exc, ValueError):
+            # google-genai raises ValueError subclasses (UnknownApiResponseError, FunctionInvocationError, ...) for
+            # unusable provider responses and protocol problems: a bad response the fallback chain may retry.
+            category, error = "bad_response", LLMBadResponseError()
         else:
             category, error = "unexpected", LLMProviderError()
             logger.warning("Gemini call failed: category=%s type=%s", category, type(exc).__name__)

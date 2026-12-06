@@ -63,9 +63,12 @@ class GeminiEmbeddingProvider:
 
     def _embed(self, texts: list[str], task_type: str) -> list[list[float]]:
         config = self._types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBEDDING_DIM)
+        # The API answers HTTP 400 for a truly empty string (whitespace-only is accepted), which would fail the
+        # whole batch. Blank inputs are kept in place (one vector per text, in order) as a single space.
+        contents = [text if text.strip() else " " for text in texts]
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
-                response = self._client.models.embed_content(model=self.model, contents=texts, config=config)
+                response = self._client.models.embed_content(model=self.model, contents=contents, config=config)
                 break
             except Exception as exc:  # noqa: BLE001 - everything is translated to a safe error type below
                 error, retryable = self._translate(exc)

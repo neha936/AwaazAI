@@ -54,6 +54,13 @@ def test_documents_are_batched_and_use_the_document_task():
     assert models.calls[0]["dims"] == EMBEDDING_DIM and models.calls[0]["model"] == "gemini-embedding-001"
 
 
+def test_blank_texts_are_sanitised_before_the_api_call():
+    """The API answers 400 for a truly empty string, failing the whole batch; blanks go out as a single space."""
+    models = FakeModels()
+    provider(models).embed_documents(["real text", "", "   ", "\n"])
+    assert models.calls[0]["contents"] == ["real text", " ", " ", " "]
+
+
 def test_query_uses_the_query_task():
     models = FakeModels()
     provider(models).embed_query("what is the price?")

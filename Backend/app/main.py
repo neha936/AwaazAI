@@ -71,6 +71,8 @@ def create_app(
             logger.warning("JWT_SECRET is not set: register/login will return 503 until it is configured")
         if not app.state.database.configured:
             logger.warning("No database configured: database-backed endpoints will return 503")
+        elif await asyncio.to_thread(app.state.database.check) != "ok":
+            logger.warning("Database is configured but unreachable: database-backed endpoints will return 503")
         if not app.state.embedding_provider.configured:
             logger.warning("GEMINI_API_KEY is not set: the knowledge base will return 503 until it is configured")
         retention = asyncio.create_task(_retention_loop(app), name="conversation-retention")

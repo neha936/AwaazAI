@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None
     groq_model: str = "llama-3.3-70b-versatile"
     openrouter_api_key: SecretStr | None = None
-    openrouter_model: str = "openrouter/free"
+    openrouter_model: str = "nvidia/nemotron-3-ultra-550b-a55b:free"
     cloudflare_account_id: str | None = None
     cloudflare_api_token: SecretStr | None = None
     cloudflare_model: str = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"

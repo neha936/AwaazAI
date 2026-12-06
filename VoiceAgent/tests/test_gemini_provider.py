@@ -179,7 +179,8 @@ ERROR_CASES = [
     (api_error(genai_errors.ServerError, 500, "INTERNAL"), LLMUnavailableError),
     (api_error(genai_errors.ServerError, 503, "UNAVAILABLE"), LLMUnavailableError),
     (api_error(genai_errors.ClientError, 404, "NOT_FOUND", "model is no longer available to new users"), LLMModelUnavailableError),
-    (api_error(genai_errors.ClientError, 400, "INVALID_ARGUMENT", "bad request body"), LLMProviderError),
+    # Any non-auth 400 is a model/request rejection: provider-specific, so it is retryable via fallback.
+    (api_error(genai_errors.ClientError, 400, "INVALID_ARGUMENT", "bad request body"), LLMModelUnavailableError),
     # A 400 that is really "this model's context window is too small" is provider-specific: retryable via fallback.
     (api_error(genai_errors.ClientError, 400, "INVALID_ARGUMENT", "The input token count (9000) exceeds the maximum number of tokens allowed (8192)"), LLMModelUnavailableError),
     (api_error(genai_errors.ClientError, 400, "INVALID_ARGUMENT", "context length exceeded for this model"), LLMModelUnavailableError),

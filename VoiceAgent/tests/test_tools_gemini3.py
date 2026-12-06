@@ -15,7 +15,7 @@ from google.genai import errors as genai_errors
 from google.genai import types
 
 from app.chat_service import ChatService
-from app.errors import LLMProviderError, LLMUnavailableError
+from app.errors import LLMModelUnavailableError, LLMUnavailableError
 from app.llm.base import ChatMessage, ToolCall, ToolDef, ToolTurn
 from app.llm.gemini import GeminiProvider
 from app.main import create_app
@@ -91,12 +91,13 @@ def test_the_models_own_message_with_its_signature_is_replayed_so_round_two_succ
 
 
 def test_a_call_rebuilt_without_its_signature_is_what_gemini_rejects():
-    """Pins the root cause: dropping the raw message makes Gemini 3 answer 400 and the provider report an error."""
+    """Pins the root cause: dropping the raw message makes Gemini 3 answer 400 and the provider report an error
+    (a model/request rejection, retryable through the fallback chain)."""
     provider, _ = gemini3(calc_call_response(), text_response("never reached"))
     messages = [ChatMessage("user", "calculate")]
     first = run(provider.select_tools(system_instruction="s", messages=messages, tools=CALC_TOOLS))
     stripped = ToolTurn(first.calls, [{"status": "success", "content": "6000", "message": None}], None)  # the old behaviour
-    with pytest.raises(LLMProviderError):
+    with pytest.raises(LLMModelUnavailableError):
         run(provider.select_tools(system_instruction="s", messages=messages, tools=CALC_TOOLS, tool_turns=[stripped]))
 
 

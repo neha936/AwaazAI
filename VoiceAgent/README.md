@@ -663,7 +663,7 @@ Every model call (`/chat`, `/chat/stream`, `/voice/stream`) goes through one `Fa
 |---|---|---|---|---|
 | 1 | Google Gemini | `GEMINI_API_KEY` | `GEMINI_MODEL` | google-genai SDK |
 | 2 | Groq | `GROQ_API_KEY` | `GROQ_MODEL` (`qwen/qwen3.8-27b`) | OpenAI-compatible |
-| 3 | OpenRouter | `OPENROUTER_API_KEY` | `OPENROUTER_MODEL` (`poolside/laguna-s-2.1:free`) | OpenAI-compatible |
+| 3 | OpenRouter | `OPENROUTER_API_KEY` | `OPENROUTER_MODEL` (`nvidia/nemotron-3-ultra-550b-a55b:free`) | OpenAI-compatible |
 | 4 | Cloudflare Workers AI | `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` | `CLOUDFLARE_MODEL` (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) | OpenAI-compatible |
 
 These are four independent providers, each with its own key, model and endpoint (no key rotation). Order: `LLM_PROVIDER_PRIORITY=gemini,groq,openrouter,cloudflare` (or, if unset, `LLM_PROVIDER` first and the rest in the default order). A provider without credentials is skipped and reported at startup; an unknown name stops startup.
@@ -681,7 +681,7 @@ These are four independent providers, each with its own key, model and endpoint 
 
 **Logs** (names and categories only): `llm fallback: provider=gemini failed (rate_limit), trying groq`, `llm served by provider=groq model=... attempts=2 (fallback)`, `llm all providers failed: gemini=rate_limit, groq=auth, ...`.
 
-**Provider notes (verified with real calls, October 2026).** Groq retires models: `llama-3.3-70b-versatile` is no longer offered to this key, and `openai/gpt-oss-*` models returned empty streams or odd Unicode, so `qwen/qwen3.8-27b` is used. OpenRouter's `openrouter/free` auto-router once answered with a safety classifier ("User Safety: safe"), so a specific model is configured; free OpenRouter models are heavily rate limited and change often. Cloudflare has a daily free allowance. Gemini's free tier allows 20 requests per day per model. Llama/Qwen/Laguna answers in Hindi and Hinglish are good but not identical to Gemini's, and fallback models can be less careful with details, so check important answers. The `*-lite` Gemini models refuse `thinking_budget=0`; the provider retries without it automatically.
+**Provider notes (verified with real calls, October 2026).** Groq retires models: `llama-3.3-70b-versatile` is no longer offered to this key, and `openai/gpt-oss-*` models returned empty streams or odd Unicode, so `qwen/qwen3.8-27b` is used. OpenRouter's `openrouter/free` auto-router once answered with a safety classifier ("User Safety: safe"), so a specific model is configured; free OpenRouter models are heavily rate limited and change often. Cloudflare has a daily free allowance. Gemini's free tier allows 20 requests per day per model. Llama/Qwen/Nemotron answers in Hindi and Hinglish are good but not identical to Gemini's, and fallback models can be less careful with details, so check important answers. The `*-lite` Gemini models refuse `thinking_budget=0`; the provider retries without it automatically.
 
 Embeddings for the knowledge base are not part of this chain: vectors from different models are not comparable, so those stay on Gemini embeddings (Backend).
 

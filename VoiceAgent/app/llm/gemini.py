@@ -302,6 +302,11 @@ class GeminiProvider:
                     "The configured Gemini model cannot fit this conversation. "
                     "Set GEMINI_MODEL to a model with a larger context window, or start a new session."
                 )
+            elif code == 400:
+                # Any other rejection is about THIS model/request combination (an unsupported parameter, a retired
+                # capability, ...): provider-specific, so the fallback chain may still answer. Auth failures were
+                # already caught above; everything else 4xx keeps the non-retryable provider_error below.
+                category, error = "model_unavailable", LLMModelUnavailableError()
             elif code == 429:
                 category, error = "rate_limit", LLMRateLimitError()
             elif code == 404:  # unknown, retired or not-yet-enabled model name

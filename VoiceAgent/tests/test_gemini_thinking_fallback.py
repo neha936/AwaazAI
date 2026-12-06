@@ -6,8 +6,9 @@ from types import SimpleNamespace
 import pytest
 from google.genai import errors as genai_errors
 
-from app.errors import LLMProviderError
+from app.errors import LLMModelUnavailableError
 from app.llm.base import ChatMessage
+from app.llm.fallback import FallbackProvider
 from app.llm.gemini import GeminiProvider
 
 MESSAGES = [ChatMessage("user", "hello")]
@@ -80,10 +81,10 @@ def test_stream_retries_once_without_thinking():
     assert models.calls == [True, False]
 
 
-def test_a_second_400_is_a_real_error_and_is_not_retried_forever():
+def test_a_second_400_is_a_model_error_and_is_not_retried_forever():
     models = Models(always_fail=bad_request())
     llm = provider(models)
-    with pytest.raises(LLMProviderError):
+    with pytest.raises(LLMModelUnavailableError):
         run(llm.generate(system_instruction="s", messages=MESSAGES))
     assert len(models.calls) == 2
 
@@ -103,6 +104,46 @@ def test_stream_second_refusal_is_reported_and_nothing_partial_is_sent():
     async def collect():
         return [chunk async for chunk in llm.stream(system_instruction="s", messages=MESSAGES)]
 
-    with pytest.raises(LLMProviderError):
+    with pytest.raises(LLMModelUnavailableError):
         run(collect())
     assert models.calls == [True, False]
+
+
+class _BackupProvider:
+    """The next provider in the fallback order: answers everything."""
+
+    name, model = "groq", "groq-model"
+
+    def __init__(self):
+        self.calls = 0
+
+    async def generate(self, *, system_instruction, messages):
+        self.calls += 1
+        return "groq answer"
+
+    async def stream(self, *, system_instruction, messages):
+        self.calls += 1
+        yield "groq "
+        yield "stream"
+
+    async def aclose(self):
+        pass
+
+
+def test_a_second_400_falls_back_to_the_next_provider():
+    """The Render failure mode: thinking retry still 400s -> model_unavailable -> the chain answers instead of llm_provider_error."""
+    gemini = provider(Models(always_fail=bad_request()))
+    backup = _BackupProvider()
+    chain = FallbackProvider([("gemini", gemini), ("groq", backup)])
+    assert run(chain.generate(system_instruction="s", messages=MESSAGES)) == "groq answer"
+    assert backup.calls == 1
+
+    gemini = provider(Models(always_fail=bad_request()))
+    backup = _BackupProvider()
+    chain = FallbackProvider([("gemini", gemini), ("groq", backup)])
+
+    async def collect():
+        return [chunk async for chunk in chain.stream(system_instruction="s", messages=MESSAGES)]
+
+    assert "".join(run(collect())) == "groq stream"
+    assert backup.calls == 1

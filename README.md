@@ -8,6 +8,8 @@
 
 **AwaazAI** is a full-stack, real-time voice-streaming AI platform built for low-latency conversational voice agents in **English, Hindi, and Hinglish**. It combines bidirectional **WebSocket** audio streaming, a **Speech-to-Text (STT) → LLM → Text-to-Speech (TTS)** pipeline, **pgvector** knowledge retrieval (`gemini-embedding-001`), and a **multi-provider LLM fallback architecture** across **Google Gemini, Groq, OpenRouter, and Cloudflare** for high availability.
 
+Live link: https://awaazai-voice-agent-platform.vercel.app/
+
 ---
 
 ## ✨ Key Features
